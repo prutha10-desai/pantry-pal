@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Plus, ChefHat, Clock, Flame, Utensils, ArrowRight, Mic, MicOff } from 'lucide-react'
+import { getApiBase } from '../apiBase'
 
-const API_BASE = 'http://localhost:4000/api'
+const API_BASE = getApiBase()
 
 // Simple mapping for demo purposes - in real app, use a robust icon set or API
 const getIngredientIcon = (name) => {

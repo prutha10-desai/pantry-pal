@@ -20,8 +20,9 @@ import {
 import UserProfileDropdown, { SettingsPanel, NotificationPanel } from './UserProfile';
 import { CATEGORIES as PANTRY_CATEGORIES } from './IngredientsPage';
 import RecipeModal from './RecipeModal';
+import { getApiBase } from '../apiBase';
 
-const API_BASE = 'http://localhost:4000/api';
+const API_BASE = getApiBase();
 
 // ─── Category Items Data ────────────────────────────────────────────────────
 const CATEGORY_ITEMS = {

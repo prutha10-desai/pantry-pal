@@ -9,8 +9,9 @@ import Home, { DashboardContent } from './components/Home'
 import IngredientsPage from './components/IngredientsPage'
 import About from './components/About'
 import Background3D from './components/Background3D'
+import { getApiBase } from './apiBase'
 
-const API_BASE = 'http://localhost:4000/api'
+const API_BASE = getApiBase()
 
 export default function App() {
   const [user, setUser] = useState(null)

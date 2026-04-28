@@ -2,8 +2,9 @@ import React, { useState } from 'react'
 import axios from 'axios'
 import { motion } from 'framer-motion'
 import { Eye, EyeOff } from 'lucide-react'
+import { getApiBase } from '../apiBase'
 
-const API_BASE = 'http://localhost:4000/api'
+const API_BASE = getApiBase()
 
 export default function Register({ onRegisterSuccess, onSwitchToLogin }) {
   const [username, setUsername] = useState('')

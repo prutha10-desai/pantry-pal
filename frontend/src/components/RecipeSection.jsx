@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import RecipeCard from './RecipeCard'
 import RecipeModal from './RecipeModal'
+import { getApiBase } from '../apiBase'
 
-const API_BASE = 'http://localhost:4000/api'
+const API_BASE = getApiBase()
 
 export default function RecipeSection({ recipes, diet, onDietChange }) {
   const [filteredRecipes, setFilteredRecipes] = useState(recipes)

@@ -22,8 +22,9 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { getApiBase } from '../apiBase';
 
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = getApiBase();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function getInitials(name = '') {

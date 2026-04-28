@@ -9,7 +9,14 @@ const Recipe = require('./models/Recipe');
 const { initRasa } = require('./openaiClient');
 
 const app = express();
-app.use(cors());
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin: allowedOrigins.length > 0 ? allowedOrigins : true
+}));
 app.use(express.json());
 
 const PORT = process.env.PORT || 4000;

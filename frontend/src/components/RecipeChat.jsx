@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
+import { getApiBase } from '../apiBase'
 
-const API_BASE = 'http://localhost:4000/api'
+const API_BASE = getApiBase()
 
 export default function RecipeChat({ recipe }) {
   const [messages, setMessages] = useState([])

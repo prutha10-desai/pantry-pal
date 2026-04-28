@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, Mic, Volume2, VolumeX, Bot, User, ChefHat, Sparkles } from 'lucide-react'
+import { getApiBase } from '../apiBase'
 
-const API_BASE = 'http://localhost:4000/api'
+const API_BASE = getApiBase()
 
 export default function ChatBot({ user }) {
   const [messages, setMessages] = useState([
