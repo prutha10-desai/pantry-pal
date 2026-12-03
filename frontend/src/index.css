@@ -2,19 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
-.typing::after {
-  content: "|";
-  animation: blink 1s infinite;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+
+  /* One visible focus ring for every interactive element */
+  :focus-visible {
+    @apply outline outline-3 outline-offset-2 outline-saffron;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
 }
 
-@keyframes blink {
-  50% { opacity: 0; }
+@layer components {
+  /* Fraunces 900 headline with tight tracking */
+  .headline {
+    @apply font-display font-black tracking-headline leading-[0.95];
+  }
+
+  /* Small uppercase DM Mono label */
+  .mono-label {
+    @apply font-mono text-xs font-medium uppercase tracking-[0.12em];
+  }
 }
 
-/* Custom Scrollbar for sleek look */
+@layer utilities {
+  /* Marquees and the spinning badge stop for reduced-motion users */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-marquee,
+    .animate-marquee-fast,
+    .animate-spin-slow {
+      animation: none;
+    }
+  }
+}
+
+/* Thin scrollbar for inner scroll areas */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -22,15 +57,12 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(156, 163, 175, 0.5);
-  border-radius: 20px;
+  background-color: theme('colors.ink');
+  border-radius: 9999px;
+  border: 2px solid theme('colors.paper');
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(107, 114, 128, 0.8);
-}
-
-/* 3D Transform Utilities (since relevant Tailwind plugin not present) */
+/* 3D transform utilities used by the recipe flip card */
 .preserve-3d {
   transform-style: preserve-3d;
 }
@@ -43,18 +75,6 @@
   perspective: 1000px;
 }
 
-/* Rotate utilities used in flip logic */
 .rotate-y-180 {
   transform: rotateY(180deg);
-}
-
-/* Floating animation helper */
-@keyframes float {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-  100% { transform: translateY(0px); }
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
 }
