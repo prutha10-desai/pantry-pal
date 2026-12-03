@@ -1,26 +1,36 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  LayoutDashboard, 
-  Box, 
-  Search, 
-  Bookmark, 
-  LogOut, 
-  Bell, 
-  Plus, 
+import {
+  LayoutDashboard,
+  Box,
+  Search,
+  Bookmark,
+  LogOut,
+  Bell,
+  Plus,
   ChevronRight,
   Settings,
   Menu,
   Minus,
   X,
   Info,
-  UtensilsCrossed
+  UtensilsCrossed,
+  Sparkles,
+  ArrowRight,
+  Beef,
+  Apple,
+  Sun,
+  Leaf,
+  Salad
 } from 'lucide-react';
 import UserProfileDropdown, { SettingsPanel, NotificationPanel } from './UserProfile';
 import { CATEGORIES as PANTRY_CATEGORIES } from './IngredientsPage';
 import RecipeModal from './RecipeModal';
 import { getApiBase } from '../apiBase';
+import {
+  Button, IconButton, Sticker, ExpiryTag, Accent, Logo, getCategoryVisual, getCategoryVisualByName,
+} from './ui';
 
 const API_BASE = getApiBase();
 
@@ -112,21 +122,50 @@ const CATEGORY_ITEMS = {
   ],
 };
 
+// Dashboard tile label → IngredientsPage category id (also used for counts)
+const DASHBOARD_TO_PANTRY = {
+  Spices: 'spices-herbs',
+  'Add-ons': 'add-ons',
+  Meats: 'meats',
+  Vegetables: 'vegetables',
+  Fruits: 'fruits',
+  Sauces: 'sauces',
+};
+
+const TILE_TONES = {
+  Spices: 'bg-mint',
+  'Add-ons': 'bg-butter',
+  Meats: 'bg-blush',
+  Vegetables: 'bg-pistachio',
+  Fruits: 'bg-butter',
+  Sauces: 'bg-blush',
+};
+
+// Display-only: the same two hard-coded "expiring" items as before.
+const EXPIRING_ITEMS = [
+  { icon: Beef, tone: 'bg-blush', name: 'Beef Steak', sub: 'Meats • 2 slices', days: 2 },
+  { icon: Apple, tone: 'bg-pistachio', name: 'Avocado', sub: 'Fruits • 4 items', days: 5 },
+];
+
 // ─── Quantity Control ─────────────────────────────────────────────────────────
-const QuantityControl = ({ value, onChange }) => (
+const QuantityControl = ({ value, onChange, itemName }) => (
   <div className="flex items-center gap-1">
     <button
+      type="button"
+      aria-label={`Decrease ${itemName}`}
       onClick={() => onChange(Math.max(0, value - 1))}
-      className="w-7 h-7 rounded-full bg-gray-100 hover:bg-red-100 hover:text-red-500 flex items-center justify-center transition-colors text-gray-500 border border-gray-200"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-white transition-colors hover:bg-blush"
     >
-      <Minus className="w-3 h-3" />
+      <Minus strokeWidth={1.75} className="h-4 w-4" />
     </button>
-    <span className="w-6 text-center text-sm font-bold text-gray-700">{value}</span>
+    <span className="w-6 text-center font-mono text-sm font-medium">{value}</span>
     <button
+      type="button"
+      aria-label={`Increase ${itemName}`}
       onClick={() => onChange(Math.min(9, value + 1))}
-      className="w-7 h-7 rounded-full bg-gray-100 hover:bg-primary/10 hover:text-primary flex items-center justify-center transition-colors text-gray-500 border border-gray-200"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-white transition-colors hover:bg-pistachio"
     >
-      <Plus className="w-3 h-3" />
+      <Plus strokeWidth={1.75} className="h-4 w-4" />
     </button>
   </div>
 );
@@ -134,49 +173,46 @@ const QuantityControl = ({ value, onChange }) => (
 // ─── Ingredient Dropdown Panel ────────────────────────────────────────────────
 const IngredientDropdown = ({ category, quantities, onQuantityChange, onClose }) => {
   const items = CATEGORY_ITEMS[category] || [];
+  const visual = getCategoryVisual(DASHBOARD_TO_PANTRY[category]);
   return (
     <motion.div
       key={category}
-      initial={{ opacity: 0, y: -10, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -10, scale: 0.98 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      className="col-span-full bg-white/80 backdrop-blur-xl border border-white/60 rounded-3xl shadow-lift p-6 mb-2"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="col-span-full mb-2 rounded-[28px] border-2 border-ink bg-paper p-5 shadow-hard-lg sm:p-6"
     >
       {/* Header */}
-      <div className="flex items-center justify-between mb-5">
-        <div>
-          <h4 className="text-lg font-bold text-gray-800">{category}</h4>
-          <p className="text-xs text-gray-400 mt-0.5">{items.length} items available — adjust quantities</p>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Sticker icon={visual.icon} tone={TILE_TONES[category] || visual.tone} size="md" />
+          <div>
+            <h3 className="font-display text-2xl font-black tracking-headline">{category}</h3>
+            <p className="mono-label mt-0.5 text-muted">{items.length} items available — adjust quantities</p>
+          </div>
         </div>
-        <button
-          onClick={onClose}
-          className="p-2 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <IconButton label={`Close ${category}`} onClick={onClose} tone="bg-paper hover:bg-cream">
+          <X strokeWidth={1.75} className="h-4 w-4" />
+        </IconButton>
       </div>
 
       {/* Item Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((item) => {
           const key = `${category}:${item.name}`;
           const qty = quantities[key] ?? 0;
           return (
             <div
               key={item.name}
-              className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border transition-all ${
-                qty > 0
-                  ? 'bg-primary/5 border-primary/30 shadow-sm'
-                  : 'bg-white/60 border-white/70 hover:bg-white/80'
+              className={`flex items-center justify-between gap-2 rounded-full border-2 border-ink py-1 pl-4 pr-1 transition-colors ${
+                qty > 0 ? 'bg-pistachio' : 'bg-white'
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xl flex-shrink-0">{item.emoji}</span>
-                <span className="text-xs font-semibold text-gray-700 truncate">{item.name}</span>
-              </div>
+              <span className="min-w-0 truncate text-sm font-semibold">{item.name}</span>
               <QuantityControl
                 value={qty}
+                itemName={item.name}
                 onChange={(v) => onQuantityChange(key, v)}
               />
             </div>
@@ -187,28 +223,29 @@ const IngredientDropdown = ({ category, quantities, onQuantityChange, onClose })
   );
 };
 
-const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
-  <button 
+const SidebarItem = ({ icon: Icon, label, showLabel, active, onClick }) => (
+  <button
+    type="button"
     onClick={onClick}
-    className={`flex items-center gap-3 w-full p-3 rounded-xl transition-all duration-200 ${
-      active 
-        ? 'bg-primary/10 text-primary font-semibold shadow-sm' 
-        : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+    aria-current={active ? 'page' : undefined}
+    aria-label={showLabel ? undefined : label}
+    title={showLabel ? undefined : label}
+    className={`flex min-h-[48px] w-full items-center gap-3 rounded-full border-2 text-[15px] font-semibold transition-colors ${
+      showLabel ? 'px-4' : 'justify-center px-0'
+    } ${
+      active
+        ? 'border-cream bg-saffron text-ink shadow-hard-cream'
+        : 'border-transparent text-cream/85 hover:bg-cream/10 hover:text-cream'
     }`}
   >
-    <Icon className={`w-5 h-5 ${active ? 'text-primary' : ''}`} />
-    <span>{label}</span>
-    {active && (
-      <motion.div 
-        layoutId="activeTab"
-        className="ml-auto w-1.5 h-1.5 rounded-full bg-primary"
-      />
-    )}
+    <Icon strokeWidth={1.75} className="h-5 w-5 shrink-0" />
+    {showLabel && <span>{label}</span>}
   </button>
 );
 
 export default function Home({ user, currentPage, onNavigate, onLogout, onUserUpdate, quantities, children }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true); // desktop: expanded vs collapsed
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false); // below 1024px: off-canvas drawer
   const [headerPanel, setHeaderPanel] = useState(null); // null | 'settings' | 'notifications'
   const headerPanelRef = useRef(null);
 
@@ -242,6 +279,26 @@ export default function Home({ user, currentPage, onNavigate, onLogout, onUserUp
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  // Drawer: close on Escape
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setIsDrawerOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isDrawerOpen]);
+
+  const toggleMenu = () => {
+    if (window.matchMedia('(min-width: 1024px)').matches) setIsSidebarOpen(v => !v);
+    else setIsDrawerOpen(v => !v);
+  };
+
+  const navigateTo = (page) => {
+    setIsDrawerOpen(false);
+    onNavigate(page);
+  };
+
+  const showLabels = isSidebarOpen || isDrawerOpen;
+
   // Build pantry ingredient list from quantities (qty > 0)
   const pantryItems = React.useMemo(() => {
     if (!quantities) return [];
@@ -273,210 +330,218 @@ export default function Home({ user, currentPage, onNavigate, onLogout, onUserUp
 
   const hasResults = searchResults.ingredients.length > 0 || searchResults.recipes.length > 0;
 
+  // Popovers: full-width under the topbar on phones, anchored to the button from 640px
+  const panelPosition = 'fixed inset-x-4 top-[84px] z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)]';
+
   return (
-    <div className="flex h-screen bg-transparent font-body text-gray-800 overflow-hidden backdrop-blur-sm">
-      
+    <div className="flex h-screen overflow-hidden bg-cream font-sans text-ink">
+
+      {/* Drawer overlay (below 1024px) */}
+      {isDrawerOpen && (
+        <div className="fixed inset-0 z-30 bg-ink/60 lg:hidden" onClick={() => setIsDrawerOpen(false)} aria-hidden="true" />
+      )}
+
       {/* Sidebar */}
-      <motion.aside 
-        initial={{ x: -300 }}
-        animate={{ x: 0 }}
-        className={`${isSidebarOpen ? 'w-72' : 'w-20'} bg-white/80 backdrop-blur-xl border-r border-white/20 shadow-2xl z-20 transition-all duration-300 flex flex-col`}
+      <aside
+        id="app-sidebar"
+        aria-label="Main navigation"
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r-2 border-ink bg-ink text-cream transition-[transform,width,visibility] duration-300 lg:visible lg:static lg:z-auto lg:translate-x-0 ${
+          isDrawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
+        } ${isSidebarOpen ? 'lg:w-72' : 'lg:w-24'}`}
       >
-        <div className="p-6 h-full flex flex-col">
-          <div className="flex items-center gap-3 mb-10 px-2">
-            <div className="w-10 h-10 bg-gradient-to-tr from-primary to-emerald-400 rounded-xl flex items-center justify-center text-white shadow-lg shadow-green-200">
-                <Box className="w-6 h-6" />
-            </div>
-            {isSidebarOpen && (
-              <div>
-                <h1 className="text-xl font-heading font-bold text-gray-900 leading-none">Pantry Pal</h1>
-                <p className="text-xs text-primary font-medium">AI Kitchen Assistant</p>
-              </div>
+        <div className="flex h-full flex-col overflow-y-auto p-5">
+          <div className="mb-10 flex items-center justify-between gap-2 px-1">
+            {showLabels ? (
+              <Logo dark subtitle="AI Kitchen Assistant" />
+            ) : (
+              <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border-2 border-cream bg-ink text-saffron" aria-label="Pantry Pal" role="img">
+                <Leaf strokeWidth={2} className="h-5 w-5" />
+              </span>
             )}
+            <IconButton label="Close menu" className="lg:hidden" onClick={() => setIsDrawerOpen(false)}>
+              <X strokeWidth={1.75} className="h-5 w-5" />
+            </IconButton>
           </div>
 
-          <nav className="space-y-2 flex-1">
-            {isSidebarOpen && <p className="text-xs font-bold text-gray-400 mb-4 px-2 uppercase tracking-wider">Menu</p>}
-            
-            <SidebarItem 
-              icon={LayoutDashboard} 
-              label={isSidebarOpen ? "Dashboard" : ""} 
-              active={currentPage === 'dashboard'} 
-              onClick={() => onNavigate('dashboard')} 
-            />
-            <SidebarItem 
-              icon={Box} 
-              label={isSidebarOpen ? "Your Pantry" : ""} 
-              active={currentPage === 'ingredients'} 
-              onClick={() => onNavigate('ingredients')} 
-            />
-            <SidebarItem 
-              icon={Search} 
-              label={isSidebarOpen ? "Browse Recipes" : ""} 
-              active={currentPage === 'browse'} 
-              onClick={() => onNavigate('browse')} 
-            />
-            <SidebarItem 
-              icon={Bookmark} 
-              label={isSidebarOpen ? "Saved Recipes" : ""} 
-              active={currentPage === 'saved'} 
-              onClick={() => onNavigate('saved')} 
-            />
+          {showLabels && <p className="mono-label mb-3 px-4 text-cream/60">Menu</p>}
+          <nav className="flex-1 space-y-2">
+            <SidebarItem icon={LayoutDashboard} label="Dashboard" showLabel={showLabels} active={currentPage === 'dashboard'} onClick={() => navigateTo('dashboard')} />
+            <SidebarItem icon={Box} label="Your Pantry" showLabel={showLabels} active={currentPage === 'ingredients'} onClick={() => navigateTo('ingredients')} />
+            <SidebarItem icon={Search} label="Browse Recipes" showLabel={showLabels} active={currentPage === 'browse'} onClick={() => navigateTo('browse')} />
+            <SidebarItem icon={Bookmark} label="Saved Recipes" showLabel={showLabels} active={currentPage === 'saved'} onClick={() => navigateTo('saved')} />
           </nav>
 
-          <div className="border-t border-gray-100 pt-6 mt-6">
-            <button 
-                onClick={onLogout} 
-                className="flex items-center gap-3 w-full p-3 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+          <div className="mt-6 border-t-2 border-cream/15 pt-6">
+            <button
+              type="button"
+              onClick={onLogout}
+              aria-label={showLabels ? undefined : 'Log out'}
+              className={`flex min-h-[48px] w-full items-center gap-3 rounded-full border-2 border-cream/70 font-semibold text-cream transition-colors hover:border-tomato hover:bg-tomato hover:text-white ${
+                showLabels ? 'px-4' : 'justify-center'
+              }`}
             >
-                <LogOut className="w-5 h-5" />
-                {isSidebarOpen && <span className="font-medium">Logout</span>}
+              <LogOut strokeWidth={1.75} className="h-5 w-5" />
+              {showLabels && <span>Log out</span>}
             </button>
           </div>
         </div>
-      </motion.aside>
+      </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 lg:p-8 overflow-y-auto h-full scrollbar-hide relative">
-        {/* Header */}
-        <header className="flex justify-between items-center mb-8 sticky top-0 z-10 py-2">
-           <div className="flex items-center gap-4">
-               <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 bg-white/50 backdrop-blur-md rounded-xl hover:bg-white/80 transition shadow-sm">
-                   <Menu className="w-5 h-5 text-gray-600" />
-               </button>
-               <div ref={searchRef} className="hidden md:flex flex-col relative w-96">
-                 <div className="backdrop-blur-md bg-white/60 rounded-xl shadow-sm border border-white/50 group focus-within:ring-2 ring-primary/20 transition-all flex items-center">
-                    <div className="pl-3 flex items-center pointer-events-none">
-                        <Search className="h-4 w-4 text-gray-400 group-focus-within:text-primary transition-colors" />
-                    </div>
-                    <input 
-                        type="text" 
-                        value={searchQuery}
-                        onChange={e => { setSearchQuery(e.target.value); setShowDropdown(true); }}
-                        onFocus={() => setShowDropdown(true)}
-                        className="block w-full pl-3 pr-3 py-2.5 bg-transparent border-none text-gray-900 placeholder-gray-400 focus:outline-none sm:text-sm" 
-                        placeholder="Search recipes, ingredients..." 
-                    />
-                    {searchQuery && (
-                      <button onClick={() => { setSearchQuery(''); setShowDropdown(false); }} className="pr-3 text-gray-400 hover:text-gray-600">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                 </div>
-                 {/* Search Dropdown */}
-                 <AnimatePresence>
-                   {showDropdown && searchQuery.trim() && (
-                     <motion.div
-                       initial={{ opacity: 0, y: -8 }}
-                       animate={{ opacity: 1, y: 0 }}
-                       exit={{ opacity: 0, y: -8 }}
-                       transition={{ duration: 0.15 }}
-                       className="absolute top-full mt-2 w-full bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/60 overflow-hidden z-50"
-                     >
-                       {!hasResults ? (
-                         <div className="px-4 py-6 text-center text-sm text-gray-400">No results found</div>
-                       ) : (
-                         <div className="max-h-80 overflow-y-auto">
-                           {searchResults.ingredients.length > 0 && (
-                             <div>
-                               <p className="px-4 pt-3 pb-1 text-xs font-bold text-gray-400 uppercase tracking-wider">Pantry Ingredients</p>
-                               {searchResults.ingredients.map((ing, i) => (
-                                 <button
-                                   key={i}
-                                   onClick={() => { onNavigate('ingredients'); setShowDropdown(false); setSearchQuery(''); }}
-                                   className="flex items-center gap-3 w-full px-4 py-2.5 hover:bg-primary/5 transition-colors text-left"
-                                 >
-                                   <span className="text-xl">{ing.emoji}</span>
-                                   <div>
-                                     <p className="text-sm font-semibold text-gray-800">{ing.name}</p>
-                                     <p className="text-xs text-gray-400">{ing.category} · qty: {ing.qty}</p>
-                                   </div>
-                                 </button>
-                               ))}
-                             </div>
-                           )}
-                           {searchResults.recipes.length > 0 && (
-                             <div>
-                               <p className="px-4 pt-3 pb-1 text-xs font-bold text-gray-400 uppercase tracking-wider">Saved Recipes</p>
-                               {searchResults.recipes.map((recipe, i) => (
-                                 <button
-                                   key={i}
-                                   onClick={() => { setSelectedRecipe(recipe); setShowDropdown(false); setSearchQuery(''); }}
-                                   className="flex items-center gap-3 w-full px-4 py-2.5 hover:bg-primary/5 transition-colors text-left"
-                                 >
-                                   <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                     <UtensilsCrossed className="w-4 h-4 text-primary" />
-                                   </div>
-                                   <div className="min-w-0">
-                                     <p className="text-sm font-semibold text-gray-800 truncate">{recipe.name}</p>
-                                     <p className="text-xs text-gray-400">{recipe.diet || 'Recipe'} · {recipe.level || ''}</p>
-                                   </div>
-                                 </button>
-                               ))}
-                             </div>
-                           )}
-                         </div>
-                       )}
-                     </motion.div>
-                   )}
-                 </AnimatePresence>
-               </div>
-           </div>
-
-           <div ref={headerPanelRef} className="flex items-center gap-4">
-                <button
-                  onClick={() => onNavigate('about')}
-                  className={`p-2.5 backdrop-blur-md rounded-xl transition-colors shadow-sm border border-white/50 ${
-                    currentPage === 'about' ? 'bg-primary/10 text-primary' : 'bg-white/60 text-gray-500 hover:text-primary'
-                  }`}
-                >
-                     <Info className="w-5 h-5" />
-                </button>
-                <div className="relative">
-                  <button
-                    onClick={() => setHeaderPanel(prev => prev === 'settings' ? null : 'settings')}
-                    className={`p-2.5 backdrop-blur-md rounded-xl transition-colors shadow-sm border border-white/50 ${
-                      headerPanel === 'settings' ? 'bg-primary/10 text-primary' : 'bg-white/60 text-gray-500 hover:text-primary'
-                    }`}
-                  >
-                       <Settings className="w-5 h-5" />
-                  </button>
-                  <div className="absolute top-[calc(100%+10px)] right-0 z-50">
-                    <AnimatePresence>
-                      {headerPanel === 'settings' && (
-                        <SettingsPanel onClose={() => setHeaderPanel(null)} />
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
-                <div className="relative">
-                  <button
-                    onClick={() => setHeaderPanel(prev => prev === 'notifications' ? null : 'notifications')}
-                    className={`p-2.5 backdrop-blur-md rounded-xl transition-colors relative shadow-sm border border-white/50 ${
-                      headerPanel === 'notifications' ? 'bg-primary/10 text-primary' : 'bg-white/60 text-gray-500 hover:text-primary'
-                    }`}
-                  >
-                       <Bell className="w-5 h-5" />
-                       <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-                  </button>
-                  <div className="absolute top-[calc(100%+10px)] right-0 z-50">
-                    <AnimatePresence>
-                      {headerPanel === 'notifications' && (
-                        <NotificationPanel onClose={() => setHeaderPanel(null)} />
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </div>
-                <UserProfileDropdown
-                  user={user}
-                  onLogout={onLogout}
-                  onUserUpdate={onUserUpdate}
+      <main className="relative h-full min-w-0 flex-1 overflow-y-auto">
+        {/* Topbar */}
+        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between gap-3 border-b-2 border-ink bg-paper px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <IconButton
+              label="Toggle menu"
+              onClick={toggleMenu}
+              aria-controls="app-sidebar"
+              aria-expanded={isDrawerOpen || undefined}
+            >
+              <Menu strokeWidth={1.75} className="h-5 w-5" />
+            </IconButton>
+            <div ref={searchRef} className="relative hidden w-full max-w-md flex-col md:flex">
+              <label htmlFor="app-search" className="sr-only">Search recipes and ingredients</label>
+              <div className="flex min-h-[44px] items-center rounded-full border-2 border-ink bg-white transition-shadow focus-within:shadow-hard focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-saffron">
+                <Search strokeWidth={1.75} className="ml-4 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                <input
+                  id="app-search"
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => { setSearchQuery(e.target.value); setShowDropdown(true); }}
+                  onFocus={() => setShowDropdown(true)}
+                  className="block w-full bg-transparent px-3 py-2 text-[15px] placeholder:text-muted/70 focus:outline-none focus-visible:outline-none"
+                  placeholder="Search recipes, ingredients..."
                 />
-           </div>
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => { setSearchQuery(''); setShowDropdown(false); }}
+                    className="mr-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-cream"
+                  >
+                    <X strokeWidth={1.75} className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              {/* Search Dropdown */}
+              <AnimatePresence>
+                {showDropdown && searchQuery.trim() && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute top-full z-50 mt-2 w-full overflow-hidden rounded-[22px] border-2 border-ink bg-paper shadow-hard-lg"
+                  >
+                    {!hasResults ? (
+                      <div className="px-4 py-6 text-center text-sm text-muted">No results found</div>
+                    ) : (
+                      <div className="custom-scrollbar max-h-80 overflow-y-auto py-1">
+                        {searchResults.ingredients.length > 0 && (
+                          <div>
+                            <p className="mono-label px-4 pb-1 pt-3 text-muted">Pantry Ingredients</p>
+                            {searchResults.ingredients.map((ing, i) => {
+                              const v = getCategoryVisualByName(ing.category);
+                              return (
+                                <button
+                                  key={i}
+                                  type="button"
+                                  onClick={() => { onNavigate('ingredients'); setShowDropdown(false); setSearchQuery(''); }}
+                                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-butter"
+                                >
+                                  <Sticker icon={v.icon} tone={v.tone} size="sm" />
+                                  <div>
+                                    <p className="text-sm font-semibold">{ing.name}</p>
+                                    <p className="text-xs text-muted">{ing.category} · qty: {ing.qty}</p>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {searchResults.recipes.length > 0 && (
+                          <div>
+                            <p className="mono-label px-4 pb-1 pt-3 text-muted">Saved Recipes</p>
+                            {searchResults.recipes.map((recipe, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                onClick={() => { setSelectedRecipe(recipe); setShowDropdown(false); setSearchQuery(''); }}
+                                className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-butter"
+                              >
+                                <Sticker icon={UtensilsCrossed} tone="bg-butter" size="sm" />
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-semibold">{recipe.name}</p>
+                                  <p className="text-xs text-muted">{recipe.diet || 'Recipe'} · {recipe.level || ''}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+
+          <div ref={headerPanelRef} className="flex items-center gap-2 sm:gap-3">
+            <IconButton
+              label="About Pantry Pal"
+              onClick={() => onNavigate('about')}
+              aria-current={currentPage === 'about' ? 'page' : undefined}
+              tone={currentPage === 'about' ? 'bg-saffron' : 'bg-cream hover:bg-butter'}
+            >
+              <Info strokeWidth={1.75} className="h-5 w-5" />
+            </IconButton>
+            <div className="sm:relative">
+              <IconButton
+                label="Settings"
+                onClick={() => setHeaderPanel(prev => prev === 'settings' ? null : 'settings')}
+                aria-expanded={headerPanel === 'settings'}
+                tone={headerPanel === 'settings' ? 'bg-saffron' : 'bg-cream hover:bg-butter'}
+              >
+                <Settings strokeWidth={1.75} className="h-5 w-5" />
+              </IconButton>
+              <div className={panelPosition}>
+                <AnimatePresence>
+                  {headerPanel === 'settings' && (
+                    <SettingsPanel onClose={() => setHeaderPanel(null)} />
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+            <div className="sm:relative">
+              <IconButton
+                label="Notifications"
+                onClick={() => setHeaderPanel(prev => prev === 'notifications' ? null : 'notifications')}
+                aria-expanded={headerPanel === 'notifications'}
+                className="relative"
+                tone={headerPanel === 'notifications' ? 'bg-saffron' : 'bg-cream hover:bg-butter'}
+              >
+                <Bell strokeWidth={1.75} className="h-5 w-5" />
+                <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-paper bg-tomato" aria-hidden="true" />
+              </IconButton>
+              <div className={panelPosition}>
+                <AnimatePresence>
+                  {headerPanel === 'notifications' && (
+                    <NotificationPanel onClose={() => setHeaderPanel(null)} />
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+            <UserProfileDropdown
+              user={user}
+              onLogout={onLogout}
+              onUserUpdate={onUserUpdate}
+            />
+          </div>
         </header>
 
-        <div className="max-w-7xl mx-auto">
-            {children}
+        <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-10">
+          {children}
         </div>
       </main>
 
@@ -488,55 +553,35 @@ export default function Home({ user, currentPage, onNavigate, onLogout, onUserUp
   );
 }
 
-const StatCard = ({ icon, count, label, delay, isActive, onClick }) => {
-    return (
-        <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: delay * 0.1, duration: 0.5 }}
-            whileHover={{ y: -5 }}
-            onClick={onClick}
-            className={`p-5 rounded-3xl shadow-soft border transition-all cursor-pointer group ${
-                isActive
-                    ? 'bg-primary/10 border-primary/40 shadow-lift ring-2 ring-primary/20'
-                    : 'bg-white/70 backdrop-blur-md hover:shadow-lift border-white/50'
-            }`}
-        >
-            <div className="flex justify-between items-start mb-4">
-                <span className={`text-3xl font-bold transition-colors ${ isActive ? 'text-primary' : 'text-gray-800'}`}>{count}</span>
-                <motion.span 
-                    animate={{ rotate: [0, 10, -10, 0] }}
-                    transition={{ repeat: Infinity, duration: 5, ease: "easeInOut", delay: delay * 0.5 }}
-                    className={`text-3xl filter drop-shadow-sm transition-transform ${ isActive ? 'scale-110' : 'group-hover:scale-110'}`}
-                >
-                    {icon}
-                </motion.span>
-            </div>
-            <p className={`font-semibold text-sm transition-colors ${ isActive ? 'text-primary' : 'text-gray-600 group-hover:text-primary'}`}>{label}</p>
-            {isActive && (
-                <motion.div
-                    layoutId="activeIndicator"
-                    className="mt-2 h-0.5 bg-gradient-to-r from-primary to-emerald-400 rounded-full"
-                />
-            )}
-        </motion.div>
-    )
-}
+const StatCard = ({ icon, tone, count, label, delay, isActive, onClick }) => {
+  return (
+    <motion.button
+      type="button"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ delay: delay * 0.05, duration: 0.3 }}
+      onClick={onClick}
+      aria-expanded={isActive}
+      className={`flex min-h-[136px] flex-col justify-between rounded-[24px] border-2 border-ink p-4 text-left transition-[transform,box-shadow] duration-150 ${tone} ${
+        isActive ? '-translate-y-1 shadow-hard-lg' : 'shadow-hard hover:-translate-y-0.5'
+      }`}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="font-display text-4xl font-black leading-none tracking-headline">{count}</span>
+        <Sticker icon={icon} tone="bg-paper" size="sm" />
+      </span>
+      <span className="flex items-center justify-between gap-2 font-semibold">
+        {label}
+        {isActive && <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em]">Open</span>}
+      </span>
+    </motion.button>
+  );
+};
 
 export function DashboardContent({ onNavigate, quantities: pantryQuantities }) {
     const [openCategory, setOpenCategory] = useState(null);
     const [quantities, setQuantities] = useState({});
     const [recentlyAdded, setRecentlyAdded] = useState([]);
-
-    // Map dashboard labels to IngredientsPage category IDs
-    const DASHBOARD_TO_PANTRY = {
-      Spices: 'spices-herbs',
-      'Add-ons': 'add-ons',
-      Meats: 'meats',
-      Vegetables: 'vegetables',
-      Fruits: 'fruits',
-      Sauces: 'sauces',
-    };
 
     // Compute counts from pantry quantities
     const getCategoryCount = (dashLabel) => {
@@ -574,55 +619,41 @@ export function DashboardContent({ onNavigate, quantities: pantryQuantities }) {
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.4 }}
         >
         {/* Hero Section */}
-        <div className="flex justify-between items-end mb-10">
+        <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
-                <motion.h2 
-                    initial={{ x: -20, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    className="text-4xl font-heading font-bold text-gray-800 mb-2"
-                >
-                    Use <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-teal-500 font-light">food</span>
-                </motion.h2>
-                <motion.h2 
-                    initial={{ x: -20, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    transition={{ delay: 0.1 }}
-                    className="text-4xl font-heading font-bold text-gray-800 flex items-center gap-3"
-                >
-                    ingredients <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-teal-500 font-light">wisely!</span> 
-                    <motion.span 
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
-                        className="text-4xl ml-2"
-                    >
-                        🥦
-                    </motion.span>
-                </motion.h2>
-                <p className="text-gray-500 mt-3 font-medium">Here are some of the ingredients you have available.</p>
+                <span className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-paper py-1 pl-1 pr-4">
+                    <Sticker icon={Sun} tone="bg-butter" size="xs" />
+                    <span className="mono-label">Welcome back, chef</span>
+                </span>
+                <h1 className="headline mt-5 text-[clamp(40px,5vw,64px)]">
+                    Use every ingredient <Accent>wisely.</Accent>
+                </h1>
+                <p className="mt-3 text-muted">Here are some of the ingredients you have available.</p>
             </div>
-            
-            <motion.button 
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => onNavigate && onNavigate('ingredients')}
-                className="bg-gradient-to-r from-primary to-green-500 text-white px-6 py-3.5 rounded-2xl font-bold flex items-center gap-2 shadow-lg shadow-green-500/30 hover:shadow-green-500/50 transition-all border border-green-400"
-            >
-                <Plus className="w-5 h-5" />
-                Add Ingredient
-            </motion.button>
+
+            <Button size="lg" onClick={() => onNavigate && onNavigate('ingredients')} className="self-start md:self-auto">
+                <Plus strokeWidth={1.75} className="h-5 w-5" aria-hidden="true" />
+                Add ingredient
+            </Button>
         </div>
 
         {/* Stats Grid + Dropdown */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-2">
-            <StatCard icon="🧄" count={getCategoryCount('Spices')}      label="Spices"      delay={1} isActive={openCategory === 'Spices'}      onClick={() => handleCategoryClick('Spices')} />
-            <StatCard icon="🧀" count={getCategoryCount('Add-ons')}     label="Add-ons"     delay={2} isActive={openCategory === 'Add-ons'}     onClick={() => handleCategoryClick('Add-ons')} />
-            <StatCard icon="🍖" count={getCategoryCount('Meats')}       label="Meats"       delay={3} isActive={openCategory === 'Meats'}       onClick={() => handleCategoryClick('Meats')} />
-            <StatCard icon="🥬" count={getCategoryCount('Vegetables')}  label="Vegetables"  delay={4} isActive={openCategory === 'Vegetables'}  onClick={() => handleCategoryClick('Vegetables')} />
-            <StatCard icon="🍉" count={getCategoryCount('Fruits')}      label="Fruits"      delay={5} isActive={openCategory === 'Fruits'}      onClick={() => handleCategoryClick('Fruits')} />
-            <StatCard icon="🥫" count={getCategoryCount('Sauces')}      label="Sauces"      delay={6} isActive={openCategory === 'Sauces'}      onClick={() => handleCategoryClick('Sauces')} />
+        <div className="mb-2 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-6">
+            {Object.keys(DASHBOARD_TO_PANTRY).map((label, i) => (
+              <StatCard
+                key={label}
+                icon={getCategoryVisual(DASHBOARD_TO_PANTRY[label]).icon}
+                tone={TILE_TONES[label]}
+                count={getCategoryCount(label)}
+                label={label}
+                delay={i + 1}
+                isActive={openCategory === label}
+                onClick={() => handleCategoryClick(label)}
+              />
+            ))}
 
             {/* Dropdown panel — spans full row */}
             <AnimatePresence>
@@ -637,90 +668,88 @@ export function DashboardContent({ onNavigate, quantities: pantryQuantities }) {
             </AnimatePresence>
         </div>
         {/* spacer so dropdown doesn't collapse later sections */}
-        <div className="mb-8" />
+        <div className="mb-10" />
 
-        {/* Content Columns using Masonry-like grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10">
-             {/* Will Expire Section */}
-            <div className="lg:col-span-7">
-                <div className="flex justify-between items-center mb-6">
-                    <div>
-                        <h3 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                            Expiring Soon <span className="text-xl">⚠️</span>
-                        </h3>
-                        <p className="text-sm text-gray-500">Prioritize these ingredients</p>
-                    </div>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {/* Expire/Beef Card */}
-                    <div className="bg-white/80 backdrop-blur shadow-sm p-5 rounded-3xl hover:shadow-lift transition-all border border-white/50 group relative overflow-hidden">
-                         <div className="absolute top-0 right-0 w-24 h-24 bg-red-100 rounded-bl-full -mr-4 -mt-4 opacity-50 group-hover:scale-110 transition-transform"></div>
-                         <div className="mb-4 relative z-10 w-12 h-12 bg-red-100 rounded-2xl flex items-center justify-center text-2xl shadow-inner">🥩</div>
-                         
-                         <h4 className="font-bold text-gray-800">Beef Steak</h4>
-                         <p className="text-xs text-gray-500 mb-3">Meats • 2 slices</p>
-                         
-                         <div className="flex items-center gap-1.5 text-xs font-semibold text-orange-600 bg-orange-50 px-2 py-1 rounded-lg w-fit mb-4 border border-orange-100">
-                            <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></span>
-                            2 days left
-                         </div>
-                    </div>
+        <div className="mb-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
+            {/* Will Expire Section */}
+            <section className="lg:col-span-7" aria-labelledby="expiring-heading">
+                <h2 id="expiring-heading" className="font-display text-3xl font-black tracking-headline">
+                    Expiring <Accent>soon</Accent>
+                </h2>
+                <p className="mt-1 text-sm text-muted">Prioritize these ingredients</p>
 
-                    {/* Expire/Avocado Card */}
-                    <div className="bg-white/80 backdrop-blur shadow-sm p-5 rounded-3xl hover:shadow-lift transition-all border border-white/50 group relative overflow-hidden">
-                         <div className="absolute top-0 right-0 w-24 h-24 bg-green-100 rounded-bl-full -mr-4 -mt-4 opacity-50 group-hover:scale-110 transition-transform"></div>
-                         <div className="mb-4 relative z-10 w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center text-2xl shadow-inner">🥑</div>
-                         
-                         <h4 className="font-bold text-gray-800">Avocado</h4>
-                         <p className="text-xs text-gray-500 mb-3">Fruits • 4 items</p>
-                         
-                         <div className="flex items-center gap-1.5 text-xs font-semibold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-lg w-fit mb-4 border border-yellow-100">
-                            <span className="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>
-                            5 days left
-                         </div>
-                    </div>
+                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    {EXPIRING_ITEMS.map(({ icon, tone, name, sub, days }) => (
+                        <article key={name} className="flex flex-col rounded-[24px] border-2 border-ink bg-paper p-5 shadow-hard">
+                            <div className="flex items-start justify-between gap-2">
+                                <Sticker icon={icon} tone={tone} size="md" />
+                                <ExpiryTag days={days} />
+                            </div>
+                            <h3 className="mt-4 text-lg font-bold">{name}</h3>
+                            <p className="text-sm text-muted">{sub}</p>
+                            <button
+                                type="button"
+                                onClick={() => onNavigate && onNavigate('browse')}
+                                className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 self-start font-semibold underline-offset-4 hover:underline"
+                            >
+                                Find a recipe <ArrowRight strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        </article>
+                    ))}
                 </div>
-            </div>
+
+                <div className="mt-8 -rotate-1 rounded-[28px] border-2 border-ink bg-ink p-6 text-cream shadow-hard-lg-saffron">
+                    <div className="flex items-center gap-2.5">
+                        <Sticker icon={Sparkles} tone="bg-saffron" size="xs" />
+                        <span className="mono-label text-saffron">Gemini AI suggests</span>
+                    </div>
+                    <p className="mt-3 font-display text-2xl font-black leading-tight tracking-headline">
+                        Your beef steak goes first. <Accent className="text-saffron">Cook it tonight.</Accent>
+                    </p>
+                    <p className="mt-2 text-sm text-cream/80">Pair it with the avocado and let Gemini write the recipe.</p>
+                    <Button className="mt-5" onClick={() => onNavigate && onNavigate('browse')}>
+                        Generate a recipe
+                        <ArrowRight strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                </div>
+            </section>
 
             {/* Newly Purchased Section */}
-            <div className="lg:col-span-5">
-                 <div className="flex justify-between items-center mb-6">
-                    <div>
-                        <h3 className="text-xl font-bold text-gray-800">Recently Added</h3>
-                        <p className="text-sm text-gray-500">New arrivals in your pantry</p>
-                    </div>
-                </div>
+            <section className="lg:col-span-5" aria-labelledby="recent-heading">
+                <h2 id="recent-heading" className="font-display text-3xl font-black tracking-headline">
+                    Recently <Accent>added</Accent>
+                </h2>
+                <p className="mt-1 text-sm text-muted">New arrivals in your pantry</p>
 
-                <div className="space-y-4">
+                <div className="mt-5">
                      {recentlyAdded.length > 0 ? (
-                        recentlyAdded.map((item, i) => (
-                         <div key={i} className="bg-white/60 backdrop-blur-sm p-4 rounded-2xl flex items-center gap-4 hover:shadow-md transition-all border border-white/50 cursor-pointer group hover:bg-white/80">
-                            <div className={`w-12 h-12 ${item.bg || 'bg-gray-50'} rounded-2xl flex items-center justify-center text-2xl group-hover:scale-110 transition-transform shadow-sm`}>{item.emoji}</div>
-                            <div className="flex-1">
-                                <h4 className="font-bold text-gray-800">{item.name}</h4>
-                                <p className="text-xs text-gray-500">{item.category} • {item.qty} {item.qty === 1 ? 'item' : 'items'}</p>
-                            </div>
-                            <button className="p-2 text-gray-300 group-hover:text-primary transition-colors">
-                                <ChevronRight className="w-5 h-5" />
-                            </button>
-                         </div>
-                        ))
+                        <ul className="space-y-3">
+                        {recentlyAdded.map((item, i) => {
+                          const v = getCategoryVisual(item.key ? item.key.split(':')[0] : '');
+                          return (
+                            <li key={i} className="flex items-center gap-4 rounded-[20px] border-2 border-ink bg-paper p-3.5">
+                                <Sticker icon={v.icon} tone={v.tone} size="md" />
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="truncate font-bold">{item.name}</h3>
+                                    <p className="text-xs text-muted">{item.category} • {item.qty} {item.qty === 1 ? 'item' : 'items'}</p>
+                                </div>
+                                <ChevronRight strokeWidth={1.75} className="h-5 w-5 text-muted" aria-hidden="true" />
+                            </li>
+                          );
+                        })}
+                        </ul>
                      ) : (
-                        <div className="bg-white/60 backdrop-blur-sm p-8 rounded-2xl border border-white/50 text-center">
-                            <div className="text-4xl mb-3">🥗</div>
-                            <p className="text-gray-500 font-medium mb-4">Add ingredients to your pantry</p>
-                            <button
-                                onClick={() => onNavigate && onNavigate('ingredients')}
-                                className="bg-gradient-to-r from-primary to-green-500 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all"
-                            >
-                                <Plus className="w-4 h-4 inline mr-1.5 -mt-0.5" />
+                        <div className="rounded-[24px] border-2 border-dashed border-ink bg-paper p-8 text-center">
+                            <Sticker icon={Salad} tone="bg-mint" size="lg" className="mx-auto -rotate-6" />
+                            <p className="mb-4 mt-4 font-medium text-muted">Add ingredients to your pantry</p>
+                            <Button size="sm" onClick={() => onNavigate && onNavigate('ingredients')}>
+                                <Plus strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
                                 Add Ingredients
-                            </button>
+                            </Button>
                         </div>
                      )}
                 </div>
-            </div>
+            </section>
         </div>
         </motion.div>
     )
