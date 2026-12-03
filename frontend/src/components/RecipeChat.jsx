@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
+import { ChefHat, Send, Lightbulb, AlertCircle } from 'lucide-react'
 import { getApiBase } from '../apiBase'
+import { Button, Input, Accent, Sticker, Notice } from './ui'
 
 const API_BASE = getApiBase()
 
@@ -75,108 +77,108 @@ export default function RecipeChat({ recipe }) {
 
   if (!recipe) {
     return (
-      <div className="bg-white rounded-3xl shadow-xl p-8 text-center">
-        <p className="text-gray-600">Generate a recipe first to chat about it</p>
+      <div className="rounded-[28px] border-2 border-ink bg-paper p-8 text-center shadow-hard">
+        <p className="text-muted">Generate a recipe first to chat about it</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-white rounded-3xl shadow-xl p-8">
-      <h3 className="text-2xl font-bold mb-6">Recipe Chat 💬</h3>
+    <section aria-labelledby="chef-chat-heading" className="flex flex-col overflow-hidden rounded-[28px] border-2 border-ink bg-paper shadow-hard-lg">
+      {/* Header */}
+      <div className="flex items-center gap-3 border-b-2 border-ink bg-blush px-5 py-4">
+        <Sticker icon={ChefHat} tone="bg-paper" size="md" />
+        <div>
+          <h3 id="chef-chat-heading" className="font-display text-2xl font-black leading-tight tracking-headline">
+            Ask the <Accent>chef</Accent>
+          </h3>
+          <p className="mono-label text-[10px]">Questions or changes</p>
+        </div>
+      </div>
 
       {/* Current Recipe Display */}
-      <div className="bg-green-50 rounded-lg p-4 mb-6 border border-green-200">
-        <h4 className="font-bold text-lg mb-3">{currentRecipe.name}</h4>
-        
-        <div className="grid grid-cols-3 gap-3 mb-4 text-sm">
-          <div>
-            <span className="text-gray-600">Time: </span>
-            <span className="font-medium">{currentRecipe.time}</span>
-          </div>
-          <div>
-            <span className="text-gray-600">Level: </span>
-            <span className="font-medium">{currentRecipe.level}</span>
-          </div>
-          <div>
-            <span className="text-gray-600">Diet: </span>
-            <span className="font-medium">{currentRecipe.diet}</span>
-          </div>
-        </div>
-
-        <div className="text-sm">
-          <p className="font-medium mb-2">Ingredients:</p>
-          <ul className="list-disc list-inside text-gray-700 space-y-1">
+      <div className="border-b-2 border-ink px-5 py-4">
+        <h4 className="font-bold leading-tight">{currentRecipe.name}</h4>
+        <p className="mono-label mt-1 text-[10px] text-muted">
+          Time: {currentRecipe.time} · Level: {currentRecipe.level} · Diet: {currentRecipe.diet}
+        </p>
+        <details className="mt-2 text-sm">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold underline-offset-4 hover:underline">
+            Ingredients ({currentRecipe.ingredients?.length || 0})
+          </summary>
+          <ul className="mt-1 list-inside list-disc space-y-1 text-muted">
             {currentRecipe.ingredients?.map((ing, idx) => (
               <li key={idx}>{ing}</li>
             ))}
           </ul>
-        </div>
+        </details>
       </div>
 
       {/* Chat Messages */}
-      <div className="border border-gray-200 rounded-lg p-4 mb-4 max-h-[400px] overflow-y-auto bg-gray-50">
+      <div className="custom-scrollbar max-h-[400px] min-h-[200px] space-y-3 overflow-y-auto bg-cream p-4" aria-live="polite">
         {messages.length === 0 && (
-          <p className="text-center text-gray-500 text-sm py-8">
+          <p className="py-8 text-center text-sm text-muted">
             Ask questions about the recipe or request modifications
           </p>
         )}
-        
+
         {messages.map((msg, idx) => (
           <div
             key={idx}
-            className={`mb-4 flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`px-4 py-2 rounded-lg max-w-xs text-sm ${
+              className={`max-w-[85%] rounded-2xl border-2 border-ink px-4 py-2.5 text-sm leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-green-600 text-white'
-                  : 'bg-gray-200 text-gray-900'
+                  ? 'rounded-br-md bg-ink text-cream'
+                  : 'rounded-bl-md bg-paper text-ink'
               }`}
             >
               {msg.content}
             </div>
           </div>
         ))}
-        
+
         {loading && (
           <div className="flex justify-start">
-            <div className="bg-gray-200 text-gray-900 px-4 py-2 rounded-lg text-sm">
+            <div className="rounded-2xl rounded-bl-md border-2 border-ink bg-paper px-4 py-2.5 text-sm">
               Thinking...
             </div>
           </div>
         )}
-        
+
         <div ref={chatEndRef} />
       </div>
 
-      {error && (
-        <div className="bg-red-100 text-red-700 p-3 rounded-lg mb-4 text-sm">
-          {error}
-        </div>
-      )}
+      <div className="border-t-2 border-ink p-4">
+        {error && (
+          <Notice icon={AlertCircle} className="mb-3">{error}</Notice>
+        )}
 
-      {/* Message Input */}
-      <form onSubmit={handleSendMessage} className="flex gap-2">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about recipe or request changes..."
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
-        />
-        <button
-          type="submit"
-          disabled={loading || !input.trim()}
-          className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium"
-        >
-          Send
-        </button>
-      </form>
+        {/* Message Input */}
+        <form onSubmit={handleSendMessage} className="flex gap-2">
+          <Input
+            label="Message the chef"
+            hideLabel
+            pill
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask about recipe or request changes..."
+            className="flex-1"
+            inputClassName="text-sm"
+          />
+          <Button type="submit" disabled={loading || !input.trim()} className="px-5" aria-label="Send">
+            <Send strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Send</span>
+          </Button>
+        </form>
 
-      <p className="text-xs text-gray-500 mt-2">
-        💡 Tip: Ask to "change", "modify", or "replace" ingredients/steps
-      </p>
-    </div>
+        <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
+          <Lightbulb strokeWidth={1.75} className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          Tip: Ask to "change", "modify", or "replace" ingredients/steps
+        </p>
+      </div>
+    </section>
   )
 }
