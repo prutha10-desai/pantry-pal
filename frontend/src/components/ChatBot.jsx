@@ -3,6 +3,7 @@ import axios from 'axios'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, Mic, Volume2, VolumeX, Bot, User, ChefHat, Sparkles } from 'lucide-react'
 import { getApiBase } from '../apiBase'
+import { Accent, Sticker } from './ui'
 
 const API_BASE = getApiBase()
 
@@ -10,7 +11,7 @@ export default function ChatBot({ user }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: `👋 Bonjour${user ? ' ' + user.name : ''}! I'm your AI Chef. Ask me anything about cooking, recipes, or ingredients!`
+      content: `Bonjour${user ? ' ' + user.name : ''}! I'm your AI Chef. Ask me anything about cooking, recipes, or ingredients!`
     }
   ])
   const [input, setInput] = useState('')
@@ -128,43 +129,34 @@ export default function ChatBot({ user }) {
   }
 
   return (
-    <div className="h-[calc(100vh-140px)] flex flex-col relative max-w-5xl mx-auto">
-      
+    <div className="relative mx-auto flex h-[calc(100vh-160px)] max-w-5xl flex-col">
       {/* Header Area */}
-      <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-primary to-emerald-400 text-white shadow-lg shadow-green-200 mb-2">
-            <ChefHat className="w-8 h-8" />
-          </div>
-          <h2 className="text-2xl font-bold font-heading text-gray-800">Sous Chef AI</h2>
-          <p className="text-gray-500 text-sm">Expert culinary advice at your fingertips</p>
+      <div className="mb-6 text-center">
+          <Sticker icon={ChefHat} tone="bg-saffron" size="lg" className="mb-3 -rotate-6" />
+          <h2 className="font-display text-4xl font-black tracking-headline">Sous Chef <Accent>AI</Accent></h2>
+          <p className="mt-1 text-sm text-muted">Expert culinary advice at your fingertips</p>
       </div>
 
       {/* Chat Messages Area */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-2 space-y-6">
+      <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto rounded-[28px] border-2 border-ink bg-paper p-4 shadow-hard" aria-live="polite">
          <AnimatePresence initial={false}>
             {messages.map((msg, index) => (
                 <motion.div
                     key={index}
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.3 }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
                     className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
-                    <div className={`flex max-w-[80%] md:max-w-[70%] gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                    <div className={`flex max-w-[85%] gap-3 md:max-w-[70%] ${msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
                         {/* Avatar */}
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm ${
-                            msg.role === 'user' 
-                                ? 'bg-indigo-100 text-indigo-600' 
-                                : 'bg-green-100 text-primary'
-                        }`}>
-                            {msg.role === 'user' ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
-                        </div>
+                        <Sticker icon={msg.role === 'user' ? User : Bot} tone={msg.role === 'user' ? 'bg-butter' : 'bg-mint'} size="md" />
 
                         {/* Bubble */}
-                        <div className={`p-4 rounded-2xl shadow-sm text-sm md:text-base leading-relaxed ${
+                        <div className={`rounded-2xl border-2 border-ink p-4 text-sm leading-relaxed md:text-base ${
                             msg.role === 'user'
-                                ? 'bg-indigo-600 text-white rounded-tr-none' 
-                                : 'bg-white text-gray-700 rounded-tl-none border border-gray-100'
+                                ? 'rounded-tr-md bg-ink text-cream'
+                                : 'rounded-tl-md bg-white text-ink'
                         }`}>
                             {msg.content}
                         </div>
@@ -174,54 +166,49 @@ export default function ChatBot({ user }) {
          </AnimatePresence>
 
          {loading && (
-             <motion.div 
-                initial={{ opacity: 0 }} 
-                animate={{ opacity: 1 }} 
-                className="flex justify-start gap-3"
-             >
-                  <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-primary shadow-sm">
-                      <Sparkles className="w-5 h-5 animate-pulse" />
+             <div className="flex justify-start gap-3" role="status">
+                  <Sticker icon={Sparkles} tone="bg-mint" size="md" />
+                  <div className="flex items-center gap-1 rounded-2xl rounded-tl-md border-2 border-ink bg-white px-4 py-3">
+                      <span className="sr-only">The chef is typing</span>
+                      <div className="h-2 w-2 rounded-full bg-ink motion-safe:animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                      <div className="h-2 w-2 rounded-full bg-ink motion-safe:animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                      <div className="h-2 w-2 rounded-full bg-ink motion-safe:animate-bounce" style={{ animationDelay: '300ms' }}></div>
                   </div>
-                  <div className="bg-white px-4 py-3 rounded-2xl rounded-tl-none border border-gray-100 flex items-center gap-1 shadow-sm">
-                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                      <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                  </div>
-             </motion.div>
+             </div>
          )}
-         
+
          {error && (
-             <div className="text-center text-red-500 text-xs py-2 bg-red-50 rounded-lg mx-auto max-w-md">
+             <div role="alert" className="mx-auto max-w-md rounded-2xl border-2 border-ink bg-blush py-2 text-center text-xs font-medium">
                  {error}
              </div>
          )}
-         
          <div ref={chatEndRef} />
       </div>
 
       {/* Input Area */}
-      <div className="mt-4 px-4 pb-4">
-        <form onSubmit={sendMessage} className="relative bg-white/80 backdrop-blur-xl rounded-2xl shadow-lg border border-white/50 p-2 flex items-center gap-2">
-            
+      <div className="mt-4">
+        <form onSubmit={sendMessage} className="flex items-center gap-2 rounded-full border-2 border-ink bg-white p-1.5 shadow-hard focus-within:outline focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-saffron">
             <button
                 type="button"
                 onClick={toggleListening}
-                className={`p-3 rounded-xl transition-all ${
-                    isListening 
-                        ? 'bg-red-500 text-white animate-pulse shadow-red-200 shadow-lg' 
-                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                aria-label="Voice input"
+                aria-pressed={isListening}
+                className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink transition-colors ${
+                    isListening ? 'bg-tomato text-white motion-safe:animate-pulse' : 'bg-blush hover:bg-butter'
                 }`}
                 title="Voice Input"
             >
-                {isListening ? <Volume2 className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                {isListening ? <Volume2 strokeWidth={1.75} className="h-5 w-5" /> : <Mic strokeWidth={1.75} className="h-5 w-5" />}
             </button>
 
+            <label htmlFor="chatbot-input" className="sr-only">Message the chef</label>
             <input
+                id="chatbot-input"
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask for recipes, tips, or ingredient substitutes..."
-                className="flex-1 bg-transparent border-none focus:ring-0 text-gray-700 placeholder-gray-400 px-2"
+                className="min-h-[44px] flex-1 bg-transparent px-2 text-ink placeholder:text-muted/70 focus:outline-none focus-visible:outline-none"
                 disabled={loading}
             />
 
@@ -229,19 +216,21 @@ export default function ChatBot({ user }) {
                 <button
                     type="button"
                     onClick={stopSpeaking}
-                    className="p-2 text-primary hover:bg-green-50 rounded-lg"
+                    aria-label="Stop speaking"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-cream"
                     title="Stop Speaking"
                 >
-                    <VolumeX className="w-5 h-5" />
+                    <VolumeX strokeWidth={1.75} className="h-5 w-5" />
                 </button>
             )}
 
             <button
                 type="submit"
                 disabled={!input.trim() || loading}
-                className="p-3 bg-gradient-to-r from-primary to-emerald-500 text-white rounded-xl shadow-lg shadow-green-200 hover:shadow-green-300 transform transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Send"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-saffron transition-colors hover:bg-butter disabled:cursor-not-allowed disabled:opacity-50"
             >
-                <Send className="w-5 h-5" />
+                <Send strokeWidth={1.75} className="h-5 w-5" />
             </button>
         </form>
       </div>
