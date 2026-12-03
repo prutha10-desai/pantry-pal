@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import axios from 'axios'
+import { MotionConfig } from 'framer-motion'
 import RecipeGenerator from './components/RecipeGenerator'
 import SavedRecipes from './components/SavedRecipes'
 import ChatBot from './components/ChatBot'
@@ -8,14 +9,14 @@ import Register from './components/Register'
 import Home, { DashboardContent } from './components/Home'
 import IngredientsPage from './components/IngredientsPage'
 import About from './components/About'
-import Background3D from './components/Background3D'
+import Landing from './components/Landing'
 import { getApiBase } from './apiBase'
 
 const API_BASE = getApiBase()
 
 export default function App() {
   const [user, setUser] = useState(null)
-  const [authMode, setAuthMode] = useState('login')
+  const [authMode, setAuthMode] = useState('landing') // 'landing' | 'login' | 'register'
   const [currentPage, setCurrentPage] = useState('dashboard') // 'dashboard', 'ingredients', 'browse', 'saved', 'chat'
 
   // Shared pantry quantities state (persisted in localStorage)
@@ -85,19 +86,25 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen relative font-body text-text-primary overflow-hidden">
-      <Background3D />
-      
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-screen overflow-x-clip bg-cream font-sans text-ink">
       {!user ? (
-        authMode === 'login' ? (
+        authMode === 'landing' ? (
+          <Landing
+            onLogin={() => setAuthMode('login')}
+            onSignup={() => setAuthMode('register')}
+          />
+        ) : authMode === 'login' ? (
           <Login
             onLoginSuccess={handleLoginSuccess}
             onSwitchToRegister={() => setAuthMode('register')}
+            onBackHome={() => setAuthMode('landing')}
           />
         ) : (
           <Register
             onRegisterSuccess={handleRegisterSuccess}
             onSwitchToLogin={() => setAuthMode('login')}
+            onBackHome={() => setAuthMode('landing')}
           />
         )
       ) : (
@@ -105,13 +112,12 @@ export default function App() {
           {currentPage === 'dashboard' && <DashboardContent onNavigate={setCurrentPage} quantities={quantities} />}
           {currentPage === 'ingredients' && <IngredientsPage quantities={quantities} setQuantities={setQuantities} />}
           {currentPage === 'browse' && <RecipeGenerator user={user} />}
-          {currentPage === 'saved' && <SavedRecipes />}
+          {currentPage === 'saved' && <SavedRecipes onNavigate={setCurrentPage} />}
           {currentPage === 'chat' && <ChatBot user={user} />}
           {currentPage === 'about' && <About />}
         </Home>
       )}
     </div>
+    </MotionConfig>
   )
 }
-
-
