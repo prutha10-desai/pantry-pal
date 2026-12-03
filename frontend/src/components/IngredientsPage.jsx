@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Minus, X, Check, Trash2, ChevronDown } from 'lucide-react';
+import { Button, IconButton, Input, Sticker, Accent, getCategoryVisual } from './ui';
 
 // ─── Category Data with Ingredients ─────────────────────────────────────────
 export const CATEGORIES = [
@@ -377,25 +378,29 @@ export const CATEGORIES = [
 ];
 
 // ─── Quantity Control (minus on left, number center, plus on right) ──────────
-const QuantityControl = ({ value, onChange }) => (
-  <div className="flex items-center gap-1.5">
+const QuantityControl = ({ value, onChange, itemName }) => (
+  <div className="flex items-center gap-1">
     <button
+      type="button"
+      aria-label={`Decrease ${itemName}`}
       onClick={(e) => { e.stopPropagation(); onChange(Math.max(0, value - 1)); }}
-      className="w-7 h-7 rounded-full bg-gray-100 hover:bg-red-100 hover:text-red-500 flex items-center justify-center transition-all text-gray-500 border border-gray-200 hover:border-red-300 hover:scale-110 active:scale-95"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-white transition-colors hover:bg-blush"
     >
-      <Minus className="w-3 h-3" />
+      <Minus strokeWidth={1.75} className="h-4 w-4" />
     </button>
-    <span className="w-6 text-center text-sm font-bold text-gray-700 select-none">{value}</span>
+    <span className="w-6 select-none text-center font-mono text-sm font-medium">{value}</span>
     <button
+      type="button"
+      aria-label={`Increase ${itemName}`}
       onClick={(e) => { e.stopPropagation(); onChange(Math.min(9, value + 1)); }}
-      className="w-7 h-7 rounded-full bg-gray-100 hover:bg-primary/10 hover:text-primary flex items-center justify-center transition-all text-gray-500 border border-gray-200 hover:border-primary/40 hover:scale-110 active:scale-95"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-white transition-colors hover:bg-mint"
     >
-      <Plus className="w-3 h-3" />
+      <Plus strokeWidth={1.75} className="h-4 w-4" />
     </button>
   </div>
 );
 
-// ─── Single Ingredient Row ───────────────────────────────────────────────────
+// ─── Single Ingredient Row (checkbox chip) ───────────────────────────────────
 const IngredientRow = ({ item, categoryId, quantities, onAdd, onRemove, onQuantityChange }) => {
   const key = `${categoryId}:${item.name}`;
   const qty = quantities[key] ?? 0;
@@ -403,97 +408,122 @@ const IngredientRow = ({ item, categoryId, quantities, onAdd, onRemove, onQuanti
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      className={`flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all ${
-        isAdded
-          ? 'bg-primary/5 border-primary/25 shadow-sm'
-          : 'bg-white/60 border-gray-100 hover:bg-white/90'
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className={`flex flex-wrap items-center gap-2 rounded-[22px] border-2 border-ink p-1.5 transition-colors ${
+        isAdded ? 'bg-pistachio' : 'bg-white'
       }`}
     >
-      <span className="text-xl flex-shrink-0">{item.emoji}</span>
-      <span className="text-sm font-semibold text-gray-700 flex-1 truncate">{item.name}</span>
-
-      <QuantityControl
-        value={qty}
-        onChange={(v) => onQuantityChange(key, v)}
-      />
-
-      {/* Add button */}
+      {/* Add button (checkbox look) */}
       <button
+        type="button"
         onClick={(e) => { e.stopPropagation(); onAdd(key, item.name); }}
-        className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all border ${
-          isAdded
-            ? 'bg-primary/10 border-primary/30 text-primary'
-            : 'bg-gray-50 border-gray-200 text-gray-400 hover:bg-primary/10 hover:border-primary/30 hover:text-primary'
-        } hover:scale-110 active:scale-95`}
+        aria-label={`Add ${item.name}`}
+        aria-pressed={isAdded}
         title="Add"
+        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-ink transition-colors ${
+          isAdded ? 'bg-ink text-pistachio' : 'bg-white text-ink hover:bg-mint'
+        }`}
       >
-        <Check className="w-4 h-4" />
+        <Check strokeWidth={isAdded ? 2.5 : 1.75} className="h-5 w-5" />
       </button>
 
-      {/* Remove button */}
-      <button
-        onClick={(e) => { e.stopPropagation(); onRemove(key); }}
-        className="w-8 h-8 rounded-xl flex items-center justify-center transition-all border bg-gray-50 border-gray-200 text-gray-400 hover:bg-red-50 hover:border-red-300 hover:text-red-500 hover:scale-110 active:scale-95"
-        title="Remove"
-      >
-        <Trash2 className="w-4 h-4" />
-      </button>
+      <span className="min-w-[5rem] flex-1 truncate text-sm font-semibold">{item.name}</span>
+
+      <div className="flex items-center gap-1">
+        <QuantityControl
+          value={qty}
+          itemName={item.name}
+          onChange={(v) => onQuantityChange(key, v)}
+        />
+
+        {/* Remove button */}
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onRemove(key); }}
+          aria-label={`Remove ${item.name}`}
+          title="Remove"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-white transition-colors hover:bg-blush"
+        >
+          <Trash2 strokeWidth={1.75} className="h-4 w-4" />
+        </button>
+      </div>
     </motion.div>
   );
 };
 
 // ─── Dropdown Menu for a Category ────────────────────────────────────────────
 const CategoryDropdown = ({ category, quantities, onQuantityChange, onAdd, onRemove, onClose }) => {
+  const visual = getCategoryVisual(category.id);
+  const categoryKeys = category.items
+    .map((item) => `${category.id}:${item.name}`)
+    .filter((key) => key in quantities);
+
+  // Clear: same as pressing Remove on every item in this category
+  const handleClear = () => categoryKeys.forEach((key) => onRemove(key));
+
   return (
     <motion.div
-      initial={{ opacity: 0, height: 0, y: -20 }}
-      animate={{ opacity: 1, height: 'auto', y: 0 }}
-      exit={{ opacity: 0, height: 0, y: -20 }}
-      transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-      className="overflow-hidden"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
     >
-      <div className="pt-4 pb-2">
-        <div className="bg-white/80 backdrop-blur-xl border border-white/60 rounded-3xl shadow-lift p-5">
+      <div className="pb-2 pt-4">
+        <section
+          aria-label={`${category.name} ingredients`}
+          className="rounded-[28px] border-2 border-ink bg-paper p-5 shadow-hard-lg sm:p-6"
+        >
           {/* Dropdown Header */}
-          <div className="flex items-center justify-between mb-4">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="text-2xl">{category.icon}</span>
+              <Sticker icon={visual.icon} tone={visual.tone} size="md" />
               <div>
-                <h4 className="text-lg font-bold font-heading text-gray-800">{category.name}</h4>
-                <p className="text-xs text-gray-400">{category.items.length} items available</p>
+                <h3 className="font-display text-2xl font-black tracking-headline">{category.name}</h3>
+                <p className="mono-label mt-0.5 text-muted">{category.items.length} items available</p>
               </div>
             </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={handleClear} disabled={categoryKeys.length === 0}>
+                Clear
+              </Button>
+              <Button size="sm" onClick={onClose} title="Changes are saved as you go">
+                <Check strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+                Save
+              </Button>
+              <IconButton label={`Close ${category.name}`} onClick={onClose} tone="bg-paper hover:bg-cream">
+                <X strokeWidth={1.75} className="h-4 w-4" />
+              </IconButton>
+            </div>
           </div>
 
           {/* Ingredients List */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-1">
-            {category.items.map((item) => (
-              <IngredientRow
-                key={item.name}
-                item={item}
-                categoryId={category.id}
-                quantities={quantities}
-                onAdd={onAdd}
-                onRemove={onRemove}
-                onQuantityChange={onQuantityChange}
-              />
-            ))}
-          </div>
-        </div>
+          {category.items.length === 0 ? (
+            <p className="rounded-2xl border-2 border-dashed border-ink px-4 py-6 text-center text-sm text-muted">
+              No ingredients in this category yet.
+            </p>
+          ) : (
+            <div className="custom-scrollbar grid max-h-[440px] grid-cols-1 gap-2.5 overflow-y-auto p-1 sm:grid-cols-2 xl:grid-cols-3">
+              {category.items.map((item) => (
+                <IngredientRow
+                  key={item.name}
+                  item={item}
+                  categoryId={category.id}
+                  quantities={quantities}
+                  onAdd={onAdd}
+                  onRemove={onRemove}
+                  onQuantityChange={onQuantityChange}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </motion.div>
   );
 };
 
-// ─── Single Category Popup Card ──────────────────────────────────────────────
+// ─── Single Category Tile ────────────────────────────────────────────────────
 const CategoryCard = ({ category, isSelected, isOtherSelected, quantities, onSelect, index }) => {
   // Calculate totals for this category
   const selectedItems = category.items.filter(item => {
@@ -501,125 +531,52 @@ const CategoryCard = ({ category, isSelected, isOtherSelected, quantities, onSel
     return (quantities[key] ?? 0) > 0;
   });
   const totalSelected = selectedItems.length;
+  const visual = getCategoryVisual(category.id);
 
   return (
-    <motion.div
+    <motion.button
       layout
-      initial={{ opacity: 0, y: 30, rotateX: 15 }}
-      animate={{
-        opacity: isOtherSelected ? 0.6 : 1,
-        y: 0,
-        rotateX: 0,
-        scale: isSelected ? 1.05 : isOtherSelected ? 0.92 : 1,
-        z: isSelected ? 50 : 0,
-      }}
-      whileHover={!isSelected ? {
-        scale: isOtherSelected ? 0.95 : 1.06,
-        y: -8,
-        rotateX: -5,
-        rotateY: 5,
-        z: 30,
-      } : {}}
-      whileTap={{ scale: 0.97 }}
-      transition={{
-        duration: 0.5,
-        ease: [0.23, 1, 0.32, 1],
-        delay: index * 0.03,
-        layout: { duration: 0.4 },
-      }}
+      type="button"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: isOtherSelected ? 0.7 : 1 }}
+      transition={{ duration: 0.3, delay: index * 0.02, layout: { duration: 0.3 } }}
       onClick={() => onSelect(category.id)}
-      className={`relative cursor-pointer select-none perspective-1000 preserve-3d`}
-      style={{ transformStyle: 'preserve-3d' }}
+      aria-expanded={isSelected}
+      className={`relative flex min-h-[156px] w-full select-none flex-col rounded-[24px] border-2 border-ink p-4 text-left transition-[box-shadow,background-color] duration-150 ${
+        isSelected ? 'bg-mint shadow-hard-lg' : 'bg-paper shadow-hard hover:bg-white'
+      }`}
     >
-      {/* Card Body */}
-      <div
-        className={`relative p-5 rounded-3xl border-2 transition-all duration-300 overflow-hidden ${
-          isSelected
-            ? `bg-gradient-to-br ${category.color} border-white/50 shadow-2xl ring-4 ${category.ring}/30`
-            : 'bg-white/70 backdrop-blur-md border-white/40 shadow-soft hover:shadow-lift hover:border-white/60'
-        }`}
-        style={{
-          transformStyle: 'preserve-3d',
-          transform: isSelected ? 'translateZ(20px)' : 'translateZ(0px)',
-        }}
-      >
-        {/* Decorative floating sphere */}
-        <div
-          className={`absolute -top-4 -right-4 w-20 h-20 rounded-full opacity-20 blur-xl transition-all duration-500 ${
-            isSelected ? 'bg-white scale-150' : `bg-gradient-to-br ${category.color} scale-100`
-          }`}
+      <span className="flex items-start justify-between">
+        <Sticker icon={visual.icon} tone={visual.tone} size="md" />
+        <ChevronDown
+          strokeWidth={1.75}
+          className={`h-5 w-5 transition-transform ${isSelected ? 'rotate-180' : ''}`}
+          aria-hidden="true"
         />
+      </span>
 
-        {/* Glow effect on selected */}
-        {isSelected && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="absolute inset-0 rounded-3xl bg-white/10 backdrop-blur-[1px]"
-          />
-        )}
+      {/* Category Name */}
+      <span className="mt-4 font-display text-lg font-black leading-tight tracking-headline">
+        {category.name}
+      </span>
 
-        {/* Icon */}
-        <motion.div
-          animate={isSelected ? { rotate: [0, -10, 10, 0], scale: 1.2 } : { rotate: 0, scale: 1 }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-          className="relative z-10 text-4xl mb-3 drop-shadow-sm"
-        >
-          {category.icon}
-        </motion.div>
+      {/* Selected Count */}
+      <span
+        className={`mt-2 inline-flex self-start rounded-full border-2 border-ink px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em] ${
+          totalSelected > 0 ? 'bg-saffron' : 'bg-white'
+        }`}
+      >
+        {totalSelected > 0 ? `${totalSelected} selected` : 'None selected'}
+      </span>
 
-        {/* Category Name */}
-        <h3
-          className={`relative z-10 font-heading font-bold text-sm mb-1 transition-colors duration-300 ${
-            isSelected ? 'text-white' : 'text-gray-800'
-          }`}
-        >
-          {category.name}
-        </h3>
-
-        {/* Selected Count */}
-        <div className={`relative z-10 text-xs font-semibold transition-colors duration-300 ${
-          isSelected ? 'text-white/80' : 'text-gray-400'
-        }`}>
-          {totalSelected > 0 ? `${totalSelected} selected` : 'None selected'}
-        </div>
-
-        {/* Selected ingredient names (truncated) */}
-        {totalSelected > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`relative z-10 mt-2 text-[10px] leading-tight font-medium truncate ${
-              isSelected ? 'text-white/70' : 'text-primary/70'
-            }`}
-          >
-            {selectedItems.slice(0, 3).map(i => i.name).join(', ')}
-            {totalSelected > 3 && ` +${totalSelected - 3}`}
-          </motion.div>
-        )}
-
-        {/* Expand indicator */}
-        <motion.div
-          animate={{ rotate: isSelected ? 180 : 0 }}
-          className={`absolute bottom-3 right-3 z-10 transition-colors ${
-            isSelected ? 'text-white/60' : 'text-gray-300'
-          }`}
-        >
-          <ChevronDown className="w-4 h-4" />
-        </motion.div>
-
-        {/* Badge for count */}
-        {totalSelected > 0 && !isSelected && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="absolute -top-2 -right-2 z-20 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-bold shadow-lg shadow-primary/30"
-          >
-            {totalSelected}
-          </motion.div>
-        )}
-      </div>
-    </motion.div>
+      {/* Selected ingredient names (truncated) */}
+      {totalSelected > 0 && (
+        <span className="mt-2 block truncate text-xs text-muted">
+          {selectedItems.slice(0, 3).map(i => i.name).join(', ')}
+          {totalSelected > 3 && ` +${totalSelected - 3}`}
+        </span>
+      )}
+    </motion.button>
   );
 };
 
@@ -639,64 +596,43 @@ const AddCategoryCard = ({ onAdd, isOtherSelected }) => {
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 30 }}
-      animate={{
-        opacity: isOtherSelected ? 0.6 : 1,
-        y: 0,
-        scale: isOtherSelected ? 0.92 : 1,
-      }}
-      whileHover={{ scale: isOtherSelected ? 0.95 : 1.06, y: -8 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: isOtherSelected ? 0.7 : 1 }}
+      transition={{ duration: 0.3 }}
     >
       {!isAdding ? (
-        <div
+        <button
+          type="button"
           onClick={() => setIsAdding(true)}
-          className="relative p-5 rounded-3xl border-2 border-dashed border-gray-300 bg-white/40 backdrop-blur-md cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-all duration-300 group h-full flex flex-col items-center justify-center min-h-[160px]"
+          className="flex h-full min-h-[156px] w-full flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-ink bg-transparent p-4 transition-colors hover:bg-paper"
         >
-          <motion.div
-            whileHover={{ rotate: 90 }}
-            transition={{ duration: 0.3 }}
-            className="w-12 h-12 rounded-2xl bg-gray-100 group-hover:bg-primary/10 flex items-center justify-center mb-3 transition-colors"
-          >
-            <Plus className="w-6 h-6 text-gray-400 group-hover:text-primary transition-colors" />
-          </motion.div>
-          <h3 className="font-heading font-bold text-sm text-gray-400 group-hover:text-primary transition-colors">
-            Add Category
-          </h3>
-          <p className="text-[10px] text-gray-300 mt-1">Custom category</p>
-        </div>
+          <Sticker icon={Plus} tone="bg-cream" size="md" />
+          <span className="mt-3 font-display text-lg font-black tracking-headline">Add Category</span>
+          <span className="mono-label mt-1 text-[10px] text-muted">Custom category</span>
+        </button>
       ) : (
-        <motion.div
-          initial={{ rotateY: 90 }}
-          animate={{ rotateY: 0 }}
-          className="relative p-5 rounded-3xl border-2 border-primary/30 bg-white/80 backdrop-blur-md min-h-[160px] flex flex-col justify-center"
-        >
-          <input
+        <div className="flex min-h-[156px] flex-col justify-center gap-3 rounded-[24px] border-2 border-ink bg-paper p-4 shadow-hard">
+          <Input
+            label="Category name"
+            hideLabel
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
             placeholder="Category name..."
             maxLength={30}
-            className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 bg-white/80 mb-3"
+            inputClassName="min-h-[44px] text-sm"
             autoFocus
           />
           <div className="flex gap-2">
-            <button
-              onClick={handleSubmit}
-              className="flex-1 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-dark transition-colors"
-            >
+            <Button size="sm" onClick={handleSubmit} className="flex-1 px-2">
               Create
-            </button>
-            <button
-              onClick={() => { setIsAdding(false); setNewName(''); }}
-              className="flex-1 py-2 bg-gray-100 text-gray-500 rounded-xl text-xs font-bold hover:bg-gray-200 transition-colors"
-            >
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => { setIsAdding(false); setNewName(''); }} className="flex-1 px-2">
               Cancel
-            </button>
+            </Button>
           </div>
-        </motion.div>
+        </div>
       )}
     </motion.div>
   );
@@ -786,50 +722,28 @@ export default function IngredientsPage({ quantities, setQuantities }) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.6 }}
+      transition={{ duration: 0.4 }}
       className="pb-10"
     >
       {/* Page Header */}
-      <div className="flex justify-between items-end mb-8">
+      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <motion.h2
-            initial={{ x: -20, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            className="text-4xl font-heading font-bold text-gray-800 mb-2"
-          >
-            Your{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-teal-500">
-              Ingredients
-            </span>
-          </motion.h2>
-          <motion.p
-            initial={{ x: -20, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ delay: 0.1 }}
-            className="text-gray-500 font-medium"
-          >
-            Select a category to manage your pantry
-          </motion.p>
+          <h1 className="headline text-[clamp(40px,5vw,64px)]">
+            Your <Accent>ingredients.</Accent>
+          </h1>
+          <p className="mt-3 text-muted">Select a category to manage your pantry</p>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2 }}
-          className="flex items-center gap-3"
-        >
-          <div className="bg-white/70 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/50 shadow-soft">
-            <span className="text-2xl font-bold text-primary">{totalIngredients}</span>
-            <span className="text-sm text-gray-500 ml-2 font-medium">items added</span>
-          </div>
-        </motion.div>
+        <div className="inline-flex items-baseline gap-2 self-start rounded-full border-2 border-ink bg-saffron px-5 py-2 shadow-hard sm:self-auto" role="status">
+          <span className="font-display text-3xl font-black tracking-headline">{totalIngredients}</span>
+          <span className="mono-label">items added</span>
+        </div>
       </div>
 
       {/* Category Cards Grid */}
       <motion.div
         layout
-        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-4"
-        style={{ perspective: '1200px' }}
+        className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
       >
         {allCategories.map((cat, index) => (
           <CategoryCard
