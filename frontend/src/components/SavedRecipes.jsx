@@ -2,12 +2,16 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import RecipeModal from './RecipeModal';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Filter, ChefHat, Clock, Flame, Heart, Trash2, ArrowRight } from 'lucide-react';
+import { Search, ChefHat, Clock, Flame, Trash2, ArrowRight, BookmarkCheck, Salad, Soup, CookingPot, Sparkles, AlertCircle, Leaf, Award } from 'lucide-react';
 import { getApiBase } from '../apiBase';
+import { Button, Input, Accent, Sticker, FilterChip, Notice } from './ui';
+
+const CARD_TONES = ['bg-pistachio', 'bg-butter', 'bg-blush', 'bg-mint'];
+const CARD_ICONS = [ChefHat, Salad, Soup, CookingPot];
 
 const API_BASE = getApiBase();
 
-const SavedRecipes = () => {
+const SavedRecipes = ({ onNavigate }) => {
   const [recipes, setRecipes] = useState([]);
   const [filteredRecipes, setFilteredRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -96,156 +100,188 @@ const SavedRecipes = () => {
     }
   };
 
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
+  const fade = {
+    hidden: { opacity: 0 },
+    show: { opacity: 1 }
   };
 
   return (
-    <div className="min-h-screen pb-20">
-      <div className="max-w-7xl mx-auto px-4">
-        
+    <div className="pb-20">
+      <div className="mx-auto max-w-7xl">
+
         {/* Header Section */}
-        <div className="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
+        <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
-                 <h1 className="text-4xl font-heading font-bold text-gray-800 mb-2">My Cookbook</h1>
-                 <p className="text-gray-500">Your collection of AI-generated culinary masterpieces.</p>
+                 <h1 className="headline text-[clamp(40px,5vw,64px)]">
+                   My <Accent>cookbook.</Accent>
+                 </h1>
+                 <p className="mt-3 text-muted">Your collection of AI-generated culinary masterpieces.</p>
             </div>
-            
-            <div className="relative group w-full md:w-auto">
-                <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-                     <Search className="h-4 w-4 text-gray-400 group-focus-within:text-primary transition-colors" />
-                </div>
-                <input 
-                    type="text" 
-                    placeholder="Search recipes..." 
-                    value={searchIngredient}
-                    onChange={(e) => setSearchIngredient(e.target.value)}
-                    className="pl-10 pr-4 py-2 bg-white/60 border border-white/40 focus:bg-white text-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 w-full md:w-64 transition-all shadow-sm"
-                />
+
+            <Input
+                label="Search recipes"
+                hideLabel
+                pill
+                type="text"
+                placeholder="Search recipes..."
+                value={searchIngredient}
+                onChange={(e) => setSearchIngredient(e.target.value)}
+                leading={<Search strokeWidth={1.75} className="h-4 w-4" />}
+                className="w-full md:w-72"
+            />
+        </div>
+
+        {/* Filters */}
+        <div className="mb-6 space-y-4 rounded-[24px] border-2 border-ink bg-paper p-5 shadow-hard">
+            <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Filter by diet">
+                <span className="mono-label mr-1 inline-flex min-w-[4.5rem] items-center gap-1.5 text-muted">
+                  <Leaf strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" /> Diet
+                </span>
+                {['Any', 'Veg', 'Vegan', 'Keto', 'Protein'].map(diet => (
+                    <FilterChip
+                        key={diet}
+                        kind="diet"
+                        pressed={selectedDiet === diet}
+                        onClick={() => setSelectedDiet(diet)}
+                    >
+                        {diet === 'Any' ? 'All Diets' : diet}
+                    </FilterChip>
+                ))}
+            </div>
+            <div className="h-0.5 bg-ink/10" />
+            <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Filter by level">
+                <span className="mono-label mr-1 inline-flex min-w-[4.5rem] items-center gap-1.5 text-muted">
+                  <Award strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" /> Level
+                </span>
+                {['Any', 'Easy', 'Medium', 'Hard'].map(level => (
+                    <FilterChip
+                        key={level}
+                        kind="level"
+                        pressed={selectedLevel === level}
+                        onClick={() => setSelectedLevel(level)}
+                    >
+                        {level === 'Any' ? 'All Levels' : level}
+                    </FilterChip>
+                ))}
             </div>
         </div>
 
-        {/* Filters Bar */}
-        <div className="flex flex-wrap gap-3 mb-8">
-            <div className="flex items-center gap-2 bg-white/50 px-3 py-1.5 rounded-lg border border-white/30 text-sm text-gray-600">
-                <Filter className="w-3 h-3" /> Filters:
-            </div>
-            {['Any', 'Veg', 'Vegan', 'Keto', 'Protein'].map(diet => (
-                <button
-                    key={diet}
-                    onClick={() => setSelectedDiet(diet)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedDiet === diet ? 'bg-primary text-white shadow-md shadow-green-200' : 'bg-white/40 text-gray-600 hover:bg-white hover:text-primary'}`}
-                >
-                    {diet === 'Any' ? 'All Diets' : diet}
-                </button>
-            ))}
-             <div className="w-px h-6 bg-gray-300 mx-2 hidden md:block"></div>
-             {['Any', 'Easy', 'Medium', 'Hard'].map(level => (
-                <button
-                    key={level}
-                    onClick={() => setSelectedLevel(level)}
-                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${selectedLevel === level ? 'bg-orange-400 text-white shadow-md shadow-orange-200' : 'bg-white/40 text-gray-600 hover:bg-white hover:text-orange-500'}`}
-                >
-                    {level === 'Any' ? 'All Levels' : level}
-                </button>
-            ))}
-        </div>
+        {!loading && !error && (
+            <p className="mono-label mb-5 text-muted" role="status">
+                {filteredRecipes.length} {filteredRecipes.length === 1 ? 'recipe' : 'recipes'}
+            </p>
+        )}
 
         {/* Loading / Error States */}
         {loading && (
-            <div className="text-center py-20">
-                <div className="animate-spin text-4xl mb-4">🍳</div>
-                <p className="text-gray-500 font-medium">Loading your recipes...</p>
+            <div className="py-20 text-center" role="status">
+                <Sticker icon={CookingPot} tone="bg-saffron" size="lg" className="mb-4 motion-safe:animate-bounce" />
+                <p className="font-medium text-muted">Loading your recipes...</p>
             </div>
         )}
 
         {error && (
-            <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 mb-8 flex items-center justify-center gap-2">
+            <Notice icon={AlertCircle} className="mb-8">
                 <span className="font-bold">Error:</span> {error}
-            </div>
+            </Notice>
         )}
 
-        {/* Masonry-ish Grid */}
+        {/* Grid */}
         {!loading && !error && (
-            <motion.div 
+            filteredRecipes.length === 0 ? (
+                <div className="rounded-[28px] border-2 border-dashed border-ink bg-paper px-6 py-16 text-center">
+                    <span className="inline-block -rotate-3 rounded-full border-2 border-ink bg-saffron px-5 py-2 font-mono text-sm font-medium uppercase tracking-[0.14em] shadow-hard">
+                        Hmm, nothing here ✦
+                    </span>
+                    <p className="mt-6 text-lg font-semibold">No recipes found</p>
+                    <p className="mt-1 text-sm text-muted">Try adjusting your filters or generating new ones!</p>
+                    {onNavigate && (
+                        <Button className="mt-6" onClick={() => onNavigate('browse')}>
+                            <Sparkles strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+                            Generate a recipe
+                        </Button>
+                    )}
+                </div>
+            ) : (
+            <motion.div
                 variants={container}
                 initial="hidden"
                 animate="show"
-                className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6"
+                className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
             >
-                {filteredRecipes.length === 0 ? (
-                    <div className="col-span-full text-center py-20 bg-white/30 rounded-3xl border border-dashed border-gray-300">
-                        <p className="text-gray-500 text-lg mb-2">No recipes found 🍃</p>
-                        <p className="text-sm text-gray-400">Try adjusting your filters or generating new ones!</p>
-                    </div>
-                ) : (
-                    filteredRecipes.map((recipe, index) => (
-                        <motion.div
+                {filteredRecipes.map((recipe, index) => {
+                    const CardIcon = CARD_ICONS[index % CARD_ICONS.length];
+                    return (
+                        <motion.article
                             key={recipe._id || index}
-                            variants={item}
-                            whileHover={{ y: -5, scale: 1.01 }}
+                            variants={fade}
                             onClick={() => handleRecipeClick(recipe)}
-                            className="break-inside-avoid bg-white/80 backdrop-blur-md rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-white/50 group cursor-pointer"
+                            className="group flex cursor-pointer flex-col overflow-hidden rounded-[26px] border-2 border-ink bg-paper shadow-hard transition-shadow duration-150 hover:shadow-hard-lg"
                         >
-                            <div className="h-32 bg-gradient-to-br from-green-50 to-emerald-100 relative p-4 flex items-center justify-center overflow-hidden">
-                                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20"></div>
-                                <span className="text-6xl drop-shadow filter transform group-hover:scale-110 transition-transform duration-300">🥗</span>
-                                
-                                <button 
-                                    onClick={(e) => deleteRecipe(e, recipe._id)}
-                                    className="absolute top-2 right-2 p-1.5 bg-white/50 hover:bg-red-50 text-gray-400 hover:text-red-500 rounded-full transition-colors opacity-0 group-hover:opacity-100"
+                            <div className={`relative flex h-36 items-center justify-center border-b-2 border-ink ${CARD_TONES[index % CARD_TONES.length]}`}>
+                                <Sticker icon={CardIcon} tone="bg-paper" size="lg" className={index % 2 ? 'rotate-6' : '-rotate-6'} />
+
+                                <span
+                                    className="absolute left-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-saffron shadow-sticker"
+                                    role="img"
+                                    aria-label="Saved"
+                                    title="Saved to your cookbook"
                                 >
-                                    <Trash2 className="w-4 h-4" />
+                                    <BookmarkCheck strokeWidth={1.75} className="h-5 w-5" />
+                                </span>
+
+                                <button
+                                    type="button"
+                                    onClick={(e) => deleteRecipe(e, recipe._id)}
+                                    aria-label={`Delete ${recipe.name}`}
+                                    className="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-paper transition-colors hover:bg-blush"
+                                >
+                                    <Trash2 strokeWidth={1.75} className="h-4 w-4" />
                                 </button>
                             </div>
-                            
-                            <div className="p-5">
-                                <h3 className="text-xl font-heading font-bold text-gray-800 mb-2 leading-tight group-hover:text-primary transition-colors">
+
+                            <div className="flex flex-1 flex-col p-5">
+                                <h3 className="font-display text-2xl font-black leading-tight tracking-headline">
                                     {recipe.name}
                                 </h3>
-                                
-                                <div className="flex gap-2 mb-4 text-xs font-bold uppercase tracking-wider text-gray-500">
-                                     <span className="bg-gray-100 px-2 py-1 rounded flex items-center gap-1">
-                                        <Clock className="w-3 h-3" /> {recipe.time}
+
+                                <div className="mb-4 mt-3 flex flex-wrap gap-2">
+                                     <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-butter px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase">
+                                        <Clock strokeWidth={1.75} className="h-3 w-3" aria-hidden="true" /> {recipe.time}
                                      </span>
-                                     <span className="bg-gray-100 px-2 py-1 rounded flex items-center gap-1">
-                                        <Flame className="w-3 h-3" /> {recipe.calories}
+                                     <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-blush px-2.5 py-0.5 font-mono text-[11px] font-medium uppercase">
+                                        <Flame strokeWidth={1.75} className="h-3 w-3" aria-hidden="true" /> {recipe.calories}
                                      </span>
                                 </div>
 
-                                <p className="text-gray-600 text-sm line-clamp-3 mb-4">
+                                <p className="mb-4 line-clamp-3 text-sm text-muted">
                                     {recipe.instructions ? (typeof recipe.instructions === 'string' ? recipe.instructions : 'Delicious instructions waiting for you...') : 'No instructions available.'}
                                 </p>
 
-                                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                                     <div className="flex -space-x-2 overflow-hidden">
-                                        {(recipe.ingredients || []).slice(0, 3).map((ing, i) => (
-                                            <div key={i} className="bg-gray-200 border-2 border-white w-6 h-6 rounded-full flex items-center justify-center text-[10px]" title={ing}>
-                                                •
-                                            </div>
-                                        ))}
-                                        {(recipe.ingredients || []).length > 3 && (
-                                            <div className="bg-gray-100 border-2 border-white w-6 h-6 rounded-full flex items-center justify-center text-[8px] font-bold text-gray-500">
-                                                +{recipe.ingredients.length - 3}
-                                            </div>
-                                        )}
-                                     </div>
-                                     <span className="text-primary text-xs font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                                         View Recipe <ArrowRight className="w-3 h-3" />
+                                <div className="mt-auto flex items-center justify-between border-t-2 border-ink/10 pt-4">
+                                     <span className="mono-label text-[10px] text-muted">
+                                        {(recipe.ingredients || []).length} ingredients
                                      </span>
+                                     <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleRecipeClick(recipe); }}
+                                        className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline"
+                                     >
+                                         View Recipe <ArrowRight strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+                                     </button>
                                 </div>
                             </div>
-                        </motion.div>
-                    ))
-                )}
+                        </motion.article>
+                    );
+                })}
             </motion.div>
+            )
         )}
 
       </div>
 
       <RecipeModal recipe={selectedRecipe} onClose={closeModal} />
-      
+
     </div>
   );
 };
