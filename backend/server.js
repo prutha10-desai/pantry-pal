@@ -27,8 +27,12 @@ async function connectDB() {
     console.warn('MONGODB_URI not set; running without DB');
     return;
   }
-  await mongoose.connect(uri);
-  console.log('Connected to MongoDB');
+  try {
+    await mongoose.connect(uri);
+    console.log('Connected to MongoDB');
+  } catch (err) {
+    console.warn(`MongoDB unavailable; running without DB: ${err.message}`);
+  }
 }
 
 async function init() {
